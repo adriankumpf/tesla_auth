@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Keep the result page, which contains the tokens, out of the `--debug` logs on Windows
+- Stop granting the pages of the login flow access to the clipboard on Linux and Windows
+
 ## [0.15.0] - 2026-08-10
 
 - Disable WebKitGTK's DMA-BUF renderer by default on Linux, which fixes blank windows and immediate crashes on affected drivers (`WEBKIT_DISABLE_DMABUF_RENDERER=0` restores it)
