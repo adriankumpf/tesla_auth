@@ -12,16 +12,16 @@ license = "MIT"
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
 
 [dependencies]
-anyhow = "1.0.104"
+anyhow = "1.0.105"
 argh = "0.1.19"
 log = "0.4.35"
-muda = "0.21.2"
+muda = "0.22.3"
 oauth2 = { version = "5.0.0", features = ["reqwest-blocking"] }
 simple_logger = { version = "5.2.0", default-features = false, features = [
   "stderr",
 ] }
-tao = { version = "0.37", default-features = false, features = ["rwh_06"] }
-wry = { version = "0.57.3", features = ["devtools"] }
+tao = { version = "0.38", default-features = false, features = ["rwh_06"] }
+wry = { version = "0.58.2", features = ["devtools"] }
 
 [build-dependencies]
 static_vcruntime = "3.0.0"
