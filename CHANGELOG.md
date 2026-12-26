@@ -4,6 +4,8 @@
 
 - Keep the result page, which contains the tokens, out of the `--debug` logs on Windows
 - Stop granting the pages of the login flow access to the clipboard on Linux and Windows
+- Block downloads started by the pages of the login flow, which were saved without asking
+- Deny the pages of the login flow access to the camera and microphone
 
 ## [0.15.0] - 2026-08-10
 

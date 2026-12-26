@@ -14,7 +14,7 @@ use tao::{
     event_loop::{ControlFlow, EventLoopBuilder, EventLoopClosed, EventLoopProxy},
     window::{Window, WindowBuilder},
 };
-use wry::{WebView, WebViewBuilder};
+use wry::{PermissionKind, PermissionResponse, WebView, WebViewBuilder};
 
 mod auth;
 mod htime;
@@ -245,6 +245,9 @@ fn build_webview(
         // Enabling it lets every page of the login flow read the clipboard
         // without asking. Copy and paste by the user don't depend on it.
         .with_clipboard(false)
+        // By default wry saves any download without asking.
+        .with_download_started_handler(|_, _| false)
+        .with_permission_handler(permission_policy)
         .with_devtools(devtools);
 
     #[cfg(any(target_os = "windows", target_os = "macos"))]
@@ -260,6 +263,15 @@ fn build_webview(
     };
 
     Ok(webview)
+}
+
+/// Without a handler, wry grants camera and microphone access on macOS without
+/// asking. The rest keeps the platform default, as captchas may depend on it.
+fn permission_policy(kind: PermissionKind) -> PermissionResponse {
+    match kind {
+        PermissionKind::Camera | PermissionKind::Microphone => PermissionResponse::Deny,
+        _ => PermissionResponse::Default,
+    }
 }
 
 /// Decides whether the webview may follow a navigation.
@@ -334,6 +346,17 @@ mod tests {
 
     fn log(uri: &str) -> String {
         loggable(&Url::parse(uri).unwrap()).to_string()
+    }
+
+    #[test]
+    fn only_capture_is_denied() {
+        for kind in [PermissionKind::Camera, PermissionKind::Microphone] {
+            assert_eq!(permission_policy(kind), PermissionResponse::Deny);
+        }
+        assert_eq!(
+            permission_policy(PermissionKind::Autoplay),
+            PermissionResponse::Default
+        );
     }
 
     #[test]
