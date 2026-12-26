@@ -242,7 +242,9 @@ fn build_webview(
 ) -> anyhow::Result<WebView> {
     let builder = WebViewBuilder::new()
         .with_navigation_handler(navigation_handler)
-        .with_clipboard(true)
+        // Enabling it lets every page of the login flow read the clipboard
+        // without asking. Copy and paste by the user don't depend on it.
+        .with_clipboard(false)
         .with_devtools(devtools);
 
     #[cfg(any(target_os = "windows", target_os = "macos"))]
@@ -278,13 +280,26 @@ fn handle_navigation(event_proxy: &EventLoopProxy<UserEvent>, uri: String) -> bo
     };
 
     if !auth::is_redirect_url(&url) {
-        // Everything past the path is redacted: it carries the CSRF state.
-        log::debug!("Navigating to {} ...", &url[..Position::AfterPath]);
+        log::debug!("Navigating to {} ...", loggable(&url));
         return true;
     }
 
     let _ = event_proxy.send_event(UserEvent::Redirect(url));
     false
+}
+
+/// The part of a URL that is safe to write to the debug log.
+///
+/// Query and fragment are dropped because they carry the CSRF state. Schemes
+/// other than `https` are reduced to their name: WebView2 reports `load_html`
+/// as a navigation to `data:text/html;…;base64,<page>`, which for the result
+/// page contains the tokens.
+fn loggable(url: &Url) -> &str {
+    if url.scheme() == "https" {
+        &url[..Position::AfterPath]
+    } else {
+        url.scheme()
+    }
 }
 
 /// Exchanges the authorization code on a background thread; the request blocks
@@ -311,4 +326,27 @@ fn spawn_token_exchange(
             }
         }
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn log(uri: &str) -> String {
+        loggable(&Url::parse(uri).unwrap()).to_string()
+    }
+
+    #[test]
+    fn debug_log_omits_page_contents() {
+        assert_eq!(log("data:text/html;charset=utf-8;base64,c2VjcmV0"), "data");
+        assert_eq!(log("about:blank"), "about");
+    }
+
+    #[test]
+    fn debug_log_omits_query_and_fragment() {
+        assert_eq!(
+            log("https://auth.tesla.com/oauth2/v3/authorize?state=secret#fragment"),
+            "https://auth.tesla.com/oauth2/v3/authorize"
+        );
+    }
 }
